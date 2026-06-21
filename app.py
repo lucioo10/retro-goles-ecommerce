@@ -1,71 +1,90 @@
 import streamlit as st
 from dataclasses import dataclass
 
-# 1. DISEÑO DEL REGISTRO PRINCIPAL
+# 1. Definición de la Estructura (Registro principal)
 @dataclass
-class CamisetaRetro:
-    id_camiseta: str  # CLAVE PRIMARIA
+class Camiseta:
+    id_camiseta: str
     club: str
     anio: int
     precio: float
     edicion: str
-    historia: str
 
-# 2. CARGA DE DATOS (Simulación de Base de Datos)
-@st.cache_data
+# 2. Base de Datos simulada (Catálogo ampliado)
 def cargar_catalogo():
     return [
-        CamisetaRetro("RG-1986-01", "Argentina", 1986, 150000.0, "Suplente", "Modelo azul utilizado contra Inglaterra (Mundial 86)."),
-        CamisetaRetro("RG-2000-01", "Boca Juniors", 2000, 120000.0, "Titular", "Modelo final Copa Intercontinental vs Real Madrid."),
-        CamisetaRetro("RG-1994-01", "Vélez Sarsfield", 1994, 95000.0, "Titular", "Campeón del Mundo en Japón vs Milan."),
-        CamisetaRetro("RG-1996-01", "River Plate", 1996, 110000.0, "Titular", "Modelo campeón de la Copa Libertadores con Enzo Francescoli."),
-        CamisetaRetro("RG-1998-01", "Chaco For Ever", 1998, 65000.0, "Titular", "Clásica a rayas negras y blancas, reliquia del fútbol chaqueño.")
+        Camiseta("RG-86-RIV", "River Plate", 1986, 95000.0, "Titular"),
+        Camiseta("RG-06-ARG", "Selección Argentina", 2006, 110000.0, "Suplente"),
+        Camiseta("RG-07-MIL", "AC Milan", 2007, 105000.0, "Titular"),
+        Camiseta("RG-10-BAR", "FC Barcelona", 2010, 115000.0, "Titular"),
+        Camiseta("RG-94-ARG", "Selección Argentina", 1994, 120000.0, "Suplente"),
+        Camiseta("RG-00-BOC", "Boca Juniors", 2000, 90000.0, "Titular"),
+        Camiseta("RG-86-ARG", "Selección Argentina", 1986, 150000.0, "Titular"),
+        Camiseta("RG-02-RMA", "Real Madrid", 2002, 100000.0, "Titular"),
+        Camiseta("RG-87-NAP", "Napoli", 1987, 130000.0, "Titular"),
+        Camiseta("RG-98-FRA", "Selección Francia", 1998, 95000.0, "Titular")
     ]
 
-catalogo = cargar_catalogo()
+# 3. Configuración de la página
+st.set_page_config(page_title="RetroGoles", page_icon="⚽", layout="wide")
 
-# 3. INTERFAZ GRÁFICA Y LÓGICA DE LA APP
-st.set_page_config(page_title="RetroGoles", layout="wide")
-st.title("⚽ RetroGoles - Marketplace de Reliquias")
+st.title("⚽ RetroGoles - E-commerce de Colección")
+st.markdown("Encontrá las camisetas más icónicas de la historia del fútbol.")
 
-# Inicializar sesión para el carrito
+# 4. Inicializar el carrito en la sesión
 if 'carrito' not in st.session_state:
     st.session_state.carrito = []
 
-# Layout en dos columnas
-col_catalogo, col_carrito = st.columns([2, 1])
+catalogo = cargar_catalogo()
 
-with col_catalogo:
-    st.subheader("Buscador de Camisetas")
+# 5. Interfaz dividida en dos columnas: Catálogo y Carrito
+col1, col2 = st.columns([2, 1])
+
+with col1:
+    st.subheader("Catálogo Histórico")
     
-    # Filtros
-    f_club = st.text_input("Filtrar por Club/Selección:")
-    f_anio = st.number_input("Filtrar por Año (0 para todos):", min_value=0, max_value=2026, value=0)
+    # Buscador simple
+    busqueda = st.text_input("Buscar por club o país...", "")
     
-    st.write("---")
-    
-    # Lógica de filtrado iterando sobre los registros
-    for remera in catalogo:
-        match_club = f_club.lower() in remera.club.lower() if f_club else True
-        match_anio = (remera.anio == f_anio) if f_anio != 0 else True
-        
-        if match_club and match_anio:
+    for cami in catalogo:
+        # Filtro de búsqueda
+        if busqueda.lower() in cami.club.lower() or busqueda == "":
             with st.container():
-                st.markdown(f"### {remera.club} - {remera.anio} ({remera.edicion})")
-                st.write(f"📖 **Historia:** {remera.historia}")
-                st.write(f"🔑 **ID Único:** `{remera.id_camiseta}` | 💰 **Precio:** ${remera.precio:,.2f}")
+                st.write(f"**{cami.club} ({cami.anio}) - Edición {cami.edicion}**")
+                st.write(f"ID: {cami.id_camiseta} | Precio: ${cami.precio:,.2f}")
                 
-                # El botón usa la CLAVE para identificar qué registro se seleccionó
-                if st.button(f"Agregar al carrito", key=remera.id_camiseta):
-                    st.session_state.carrito.append(remera)
-                    st.success(f"¡Camiseta {remera.id_camiseta} agregada!")
-                st.write("---")
+                # Botón para agregar al carrito
+                if st.button(f"Agregar al carrito", key=f"add_{cami.id_camiseta}"):
+                    st.session_state.carrito.append(cami)
+                    st.success(f"¡{cami.club} {cami.anio} agregada!")
+                st.divider()
 
-with col_carrito:
+with col2:
     st.subheader("🛒 Tu Carrito")
-    if not st.session_state.carrito:
+    
+    if len(st.session_state.carrito) == 0:
         st.info("El carrito está vacío.")
     else:
-        total = 0
-        for item in st.session_state.carrito:
-            st.write(f"- `{item.id_camiseta}`: {item.club} (${item.precio:,.2f})")
+        total = 0.0
+        # Usamos enumerate para tener el índice exacto a eliminar
+        for i, item in enumerate(st.session_state.carrito):
+            cols = st.columns([4, 1])
+            with cols[0]:
+                st.write(f"- {item.club} '{str(item.anio)[-2:]} : ${item.precio:,.2f}")
+                total += item.precio
+            with cols[1]:
+                # Botón para eliminar (ícono de tacho/cruz)
+                if st.button("❌", key=f"del_{i}"):
+                    st.session_state.carrito.pop(i) # Elimina el registro de la lista
+                    st.rerun() # Recarga la app para actualizar la vista
+
+        st.markdown("---")
+        st.markdown(f"### Total: ${total:,.2f}")
+        
+        if st.button("Finalizar Compra", type="primary"):
+            st.balloons()
+            st.success("¡Compra simulada con éxito! Gracias por elegir RetroGoles.")
+            # Vaciar carrito después de comprar
+            st.session_state.carrito.clear()
+            # st.rerun() # Opcional: descomentar si querés que se recargue solo tras comprar
+            
